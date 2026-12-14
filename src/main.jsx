@@ -16,11 +16,11 @@ import './styles.css'
 const sharedWish=readWish(location.hash)
 const lite=new URLSearchParams(location.search).has('lite') || (matchMedia('(max-width: 640px)').matches && !new URLSearchParams(location.search).has('full'))
 const initialSettings={
-  particles:lite?1500:6000,boxes:lite?80:220,bells:lite?80:220,
+  particles:lite?1500:6000,boxes:0,bells:154,
   snow:1,meteors:true,fireworks:false,rotate:true,theme:'classic',primary:'#ffd98a',accent:'#ff5964',box1:'#a02a41',box2:'#2d7561',bellColor:'#f2c14e',
 }
 const emptyHand={x:.5,y:.5,present:false,gesture:'idle'}
-const storageKeys={name:'aurora-noel:name',message:'aurora-noel:message',removed:'ct_removed_defaults'}
+const storageKeys={name:'guangdong:name',message:'guangdong:message',removed:'ct_removed_defaults'}
 let sceneModule
 const loadScene=()=>sceneModule??=import('./scene')
 
@@ -155,7 +155,7 @@ function BlessingForm({name,message,photos,removed,audioFile,audioTitle,settings
   const field=useRef(null)
   useEffect(()=>{field.current?.focus()},[])
   const nextName=()=>draftName.trim().replace(/\s+/g,' ')
-  const nextMessage=()=>draftMessage.trim().replace(/\s+/g,' ')||'愿今夜的星光，落在你身旁。'
+  const nextMessage=()=>draftMessage.trim().replace(/\s+/g,' ')||'圣诞快乐，得闲嚟坐低饮杯茶。'
   const preview=(nextName()?nextName()+'，':'')+nextMessage()
   async function generate() {
     setBusy(true); setNotice(''); setLink(''); setCopied(false)
@@ -187,7 +187,7 @@ function BlessingForm({name,message,photos,removed,audioFile,audioTitle,settings
   }
   async function shareLink() {
     if(!navigator.share)return copyLink()
-    try { await navigator.share({title:'我的圣诞树',text:preview,url:link}) } catch {}
+    try { await navigator.share({title:'广东省圣诞树',text:preview,url:link}) } catch {}
   }
   return <div className="blessing-form">
     <section className="panel-section">
@@ -204,10 +204,10 @@ function BlessingForm({name,message,photos,removed,audioFile,audioTitle,settings
         </button>
       </div>
     </section>
-    <section className="panel-section">
+    {location.protocol!=='file:'&&<section className="panel-section">
       <h3>分享给朋友</h3>
       <p className="share-hint">把祝福、配色和场景效果放进链接，朋友点开就能看到专属冬夜。无需登录，不设到期时间。</p>
-      <p className="share-hint">照片和本地音乐仅保存在当前设备，不包含在此链接中。朋友会看到默认相册并使用默认音乐。</p>
+      <p className="share-hint">照片和本地音乐仅保存在当前设备，不包含在此链接中。朋友会听到默认音乐。</p>
       <button type="button" className="primary share-generate" onClick={generate} disabled={busy}>
         {busy?<Loader2 className="share-spin" size={16}/>:<Share2 size={16}/>}{busy?'正在生成…':'生成分享链接'}
       </button>
@@ -222,15 +222,16 @@ function BlessingForm({name,message,photos,removed,audioFile,audioTitle,settings
       {link&&<p className="notice">已包含祝福与当前场景设置，可直接复制给朋友。</p>}
       {notice&&<p className="notice">{notice}</p>}
       {!photos.length&&<p className="notice">可以先到圣诞布置选择配色与效果，再生成专属链接。</p>}
-    </section>
+    </section>}
   </div>
 }
 
-function Gallery({items,upload,remove,notice,readOnly}) {
+function Gallery({items,upload,remove,notice,readOnly,samples,onSamples}) {
   return <div className="gallery-panel">
     <p>{readOnly?'这是好友分享的相册，照片不会保存到你的浏览器。':'添加照片后，相框会出现在树旁。照片仅保存在当前浏览器。'}</p>
     {!readOnly&&<FileButton accept="image/jpeg,image/png,image/webp" multiple onFiles={upload}><ImagePlus size={16}/> 上传照片</FileButton>}
     {notice&&<p className="notice" role="status">{notice}</p>}
+    {!readOnly&&<div className="effect-options"><label><input type="checkbox" checked={samples} onChange={e=>onSamples(e.target.checked)}/>显示冬夜示例相框</label></div>}
     <div className="gallery-grid">
       {items.map(item=><figure className="gallery-tile" key={item.id}>
         <img src={item.url} alt={item.name} loading="lazy"/>
@@ -244,25 +245,26 @@ function Gallery({items,upload,remove,notice,readOnly}) {
 function Help() {
   return <div className="help-list">
     <p><Mouse size={19}/><span><strong>旋转和缩放</strong>拖动画面旋转，滚轮或双指缩放。</span></p>
-    <p><Sparkles size={19}/><span><strong>星光绽放</strong>按住画面让星光散开，松手后回到树上。</span></p>
+    <p><Sparkles size={19}/><span><strong>星光绽放</strong>长按让红凳和彩球散开，松手重新搭起圣诞树。</span></p>
     <p><Images size={19}/><span><strong>查看照片</strong>用食指、鼠标指向相框，或轻点相框即可展开。握拳、点击大图或按 Esc 收回。</span></p>
     <p><Hand size={19}/><span><strong>手势控制</strong>开启摄像头后，用食指移动光标，张开手掌或捏合绽放星光。</span></p>
   </div>
 }
 
 function App() {
-  const [intro,setIntro]=useState(true)
-  const [revealing,setRevealing]=useState(false)
+  const [intro,setIntro]=useState(Boolean(sharedWish||new URLSearchParams(location.search).has('gift')))
+  const [revealing,setRevealing]=useState(!intro)
   const [name,setName]=useState(()=>sharedWish?.name??localRead(storageKeys.name,''))
-  const [message,setMessage]=useState(()=>sharedWish?.message??localRead(storageKeys.message,'愿今夜的星光，落在你身旁。'))
+  const [message,setMessage]=useState(()=>sharedWish?.message??localRead(storageKeys.message,'圣诞快乐，得闲嚟坐低饮杯茶。'))
   const [panel,setPanel]=useState(null)
   const [mode,setMode]=useState(sharedWish?.mode||'tree')
-  const [settings,setSettings]=useState(()=>({...initialSettings,...(sharedWish?.settings||localRead('aurora-noel:settings',{}))}))
+  const [settings,setSettings]=useState(()=>({...initialSettings,...(sharedWish?.settings||localRead('guangdong:settings',{}))}))
   const [tracking,setTracking]=useState(false)
   const [cameraStatus,setCameraStatus]=useState('off')
   const [status,setStatus]=useState('idle')
   const [error,setError]=useState(false)
   const [defaults]=useState(defaultPhotos)
+  const [samples,setSamples]=useState(()=>localRead('guangdong:samples',false))
   const [removed,setRemoved]=useState(()=>localRead(storageKeys.removed,[]))
   const [uploads,setUploads]=useState([])
   const [notice,setNotice]=useState('')
@@ -274,7 +276,7 @@ function App() {
   const displayName=giftActive?gift.name:name
   const displayMessage=giftActive?gift.message:message
   const activeRemoved=giftActive?gift.removed:removed
-  const photos=[...defaults.filter(item=>!activeRemoved.includes(item.id)),...(giftActive?gift.photos:uploads)]
+  const photos=[...(samples&&!giftActive?defaults.filter(item=>!activeRemoved.includes(item.id)):[]),...(giftActive?gift.photos:uploads)]
   const sceneSettings=useRef(null)
   sceneSettings.current={settings,photos,mode}
 
@@ -322,7 +324,7 @@ function App() {
       if(cancelled)return
       setGift({
         name:data.name||'',
-        message:data.message||'愿今夜的星光，落在你身旁。',
+        message:data.message||'圣诞快乐，得闲嚟坐低饮杯茶。',
         removed:Array.isArray(data.removed)?data.removed:[],
         photos:(data.photos||[]).map((photo,index)=>({
           id:'gift-'+index,name:photo.name||'照片',url:photo.data,gift:true,
@@ -342,9 +344,9 @@ function App() {
     })
     return ()=>{cancelled=true}
   },[])
-  useEffect(()=>{world.current?.config(settings);if(!sharedWish)localWrite('aurora-noel:settings',settings)},[settings])
+  useEffect(()=>{world.current?.config(settings);if(!sharedWish)localWrite('guangdong:settings',settings)},[settings])
   useEffect(()=>{world.current?.setMode(mode)},[mode])
-  useEffect(()=>{world.current?.photos(photos)},[defaults,removed,uploads,gift])
+  useEffect(()=>{world.current?.photos(photos)},[defaults,removed,uploads,gift,samples])
 
   async function uploadPhotos(files) {
     const valid=files.filter(file=>['image/jpeg','image/png','image/webp'].includes(file.type)
@@ -389,7 +391,7 @@ function App() {
   }
   function saveBlessing(next) {
     const value=(next.name||'').trim().replace(/\s+/g,' ')
-    const wish=(next.message||'').trim().replace(/\s+/g,' ')||'愿今夜的星光，落在你身旁。'
+    const wish=(next.message||'').trim().replace(/\s+/g,' ')||'圣诞快乐，得闲嚟坐低饮杯茶。'
     setName(value)
     setMessage(wish)
     localWrite(storageKeys.name,value)
@@ -408,10 +410,10 @@ function App() {
     {revealing&&<>
       <div className="scene-shade" aria-hidden="true"/>
       <header className="topbar">
-        <div className="brand"><div className="brand-icon"><Snowflake size={23} strokeWidth={1.35}/></div><span>xingyuan</span></div>
+        <div className="brand"><div className="brand-icon"><Snowflake size={23} strokeWidth={1.35}/></div><span>Merry <em>Christmas</em></span></div>
         <div className="header-actions">
           <div className="status" data-active={status!=='idle'} aria-live="polite">
-            <span className="status-dot"/><span>{{tree:'圣诞树',float:'星光漂浮',heart:'星愿爱心',galaxy:'旋转银河'}[mode]}</span><i/><span>{gestureLabel}</span>{lite&&<small>LITE</small>}
+            <span className="status-dot"/><span>{{tree:'省凳树',float:'星光漂浮',heart:'星愿爱心',galaxy:'旋转银河'}[mode]}</span><i/><span>{gestureLabel}</span>{lite&&<small>LITE</small>}
           </div>
           <button type="button" className="icon-button music-toggle" data-sound-toggle aria-label={sound.playing?'暂停音乐':'播放音乐'}
             title={sound.playing?'暂停音乐':'播放音乐'} onClick={sound.toggle} aria-pressed={sound.playing}>
@@ -426,7 +428,7 @@ function App() {
           {giftState==='expired'&&<p className="gift-badge is-error">这份分享已过期</p>}
           {sharedWish&&<p className="gift-badge"><Gift size={14}/>一份为你点亮的星光</p>}
           {giftActive&&<p className="gift-badge"><Gift size={13}/>来自 {gift.name||'朋友'} 的圣诞分享</p>}
-          <h1 lang="en">Merry <em>Christmas</em></h1>
+          <h1>广东<em>圣诞树</em><span className="seal">省凳</span></h1>
           <p className={'hero-wish'+(displayName?' is-personal':'')}>
             {displayName?<><strong>{displayName}</strong>，{displayMessage}</>:displayMessage}
           </p>
@@ -437,7 +439,7 @@ function App() {
                 <Gift size={13}/>我也要做一棵<ArrowUpRight size={12} className="name-arrow"/>
               </button>
               :<button type="button" className="name-button" onClick={()=>setPanel('name')}>
-                <Share2 size={15}/>制作祝福链接
+                <Share2 size={15}/>{location.protocol==='file:'?'写下祝福':'制作祝福链接'}
               </button>}
           </div>
         </div>
@@ -453,7 +455,7 @@ function App() {
         <div className="quick-hints">
           <span><Mouse size={15}/><span className="mouse-text">拖动旋转 · 滚轮缩放</span><span className="touch-text">拖动旋转 · 双指缩放</span></span>
           <i/>
-          <span><Sparkles size={15}/>按住绽放</span>
+          <span><Sparkles size={15}/>长按散开</span>
         </div>
         <button className="help-button" onClick={()=>setPanel('help')}><CircleHelp size={17}/><span>操作指南</span></button>
       </footer>
@@ -461,7 +463,7 @@ function App() {
       {error&&<div className="world-error" role="alert"><Aperture size={21}/> 当前设备无法打开 3D 场景。请检查浏览器的 WebGL 支持。<a href="?lite">试用轻量模式</a></div>}
       {panel&&<Panel key={panel} kind={panel} close={()=>setPanel(null)}>
         {panel==='settings'&&<Settings settings={settings} setSettings={setSettings} mode={mode} setMode={setMode} sound={sound}/>}
-        {panel==='gallery'&&<Gallery items={photos} upload={uploadPhotos} remove={deletePhoto} notice={notice} readOnly={giftActive}/>}
+        {panel==='gallery'&&<Gallery samples={samples} onSamples={v=>{setSamples(v);localWrite('guangdong:samples',v)}} items={photos} upload={uploadPhotos} remove={deletePhoto} notice={notice} readOnly={giftActive}/>}
         {panel==='name'&&<BlessingForm name={name} message={message} photos={uploads} removed={removed} audioFile={sound.file} audioTitle={sound.title} settings={settings} mode={mode} onSave={saveBlessing} onClose={()=>setPanel(null)}/>}
         {panel==='help'&&<Help/>}
       </Panel>}

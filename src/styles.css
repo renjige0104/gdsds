@@ -245,3 +245,33 @@ textarea:focus-visible{outline:2px solid #f3cb8e;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 @media(max-width:759px){.dock button{flex-direction:column;gap:6px;width:88px;height:64px;min-height:64px;padding:5px}.dock button span{white-space:nowrap;font-size:14px}.dock button svg{width:20px;height:20px}.quick-hints>span:first-child{display:none}.hero-wish.is-personal{font-size:15px}.hero h1{white-space:normal}}
+
+/* Guangdong edition */
+.brand>span,.status{white-space:nowrap}
+.hero h1{display:flex;align-items:center;letter-spacing:.045em;font-size:clamp(36px,4vw,64px);line-height:1.25}
+.hero h1 em{font-style:normal}
+.seal{font:bold .34em/1.12 "SimSun",serif;writing-mode:vertical-rl;background:#ba2c20;color:#ffe8c1;letter-spacing:.07em;border-radius:.2em;border:1px solid #eb8064;box-shadow:inset 0 0 0 2px #b22c20,inset 0 0 0 3px #ffd5a7a1;padding:.35em .22em;margin-left:.48em;transform:rotate(5deg);text-shadow:none}
+@media(max-width:759px){
+  .hero h1{font-size:clamp(29px,8.4vw,40px)}
+  .hero-copy{max-width:calc(100vw - 26px)}
+  .hero-actions{flex-direction:row;align-items:center;gap:10px;margin-top:10px}
+  .countdown-unit{width:30px}
+  .countdown-label,.countdown-unit>span{font-size:10px}
+  .countdown-unit strong{font-size:21px}
+  .name-button{padding:5px 8px;font-size:13px}
+  .status small,.status i,.status>span:nth-child(2){display:none}
+  .status{font-size:11px}
+  .brand>span{font-size:19px}
+  .hero-wish{max-width:94vw}
+  .scene-shade{background:linear-gradient(#02101b6b,transparent 30%,transparent 79%,#020e1c99)}
+}
+@media(max-width:355px){
+  .brand-icon,.name-button svg{display:none}
+}
+@media(max-height:690px) and (max-width:759px){
+  .hero h1{font-size:26px}
+  .hero-wish{font-size:12px}
+  .hero-actions{margin-top:5px}
+  .countdown-label,.countdown-unit>span{font-size:9px}
+  .countdown-unit strong{font-size:17px}
+}

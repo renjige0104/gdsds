@@ -1,82 +1,26 @@
-# xingyuan
+# 广东圣诞树 · 省凳
 
-![预览](docs/preview.png)
+47 张红胶凳，六层松枝和彩球，树顶一只金色蝴蝶结。拖动旋转，滚轮或双指缩放，长按让红凳散开，松手重新叠好。也可以在「手势控制」中开启摄像头，张开手掌或捏合。
 
-在雪山与极光下实时渲染的交互式 3D 圣诞树。松针、灯串、彩球、礼盒、雪地、相册占位图全部由程序绘制，并支持摄像头手势控制与祝福分享。
+- 在「圣诞布置」里切换爱心、银河、漂浮或圣诞树，调整颜色、灯光、飘雪和音乐。
+- 在「回忆相册」上传本地照片或开启冬夜示例相框。指向或点选相框展开，握拳、点击大图或按 Esc 收回。
+- 网页版可把名字、祝福、配色和场景设置放进分享链接。收到链接的人能读取这些内容。照片和自选音乐保存在当前浏览器，不会随链接发送。
+- 从普通网址打开会直接进入场景，收到祝福链接时会先播放开场动画。
 
-## 功能
+## 运行和打包
 
-- Three.js 实时场景：粒子星尘、极光天空、飘雪、辉光后期
-- 圣诞树 / 星光漂浮两种展示模式
-- 圣诞布置：粒子数量、主色、点缀色、礼盒与彩球数量
-- 回忆相册：照片保存在浏览器 IndexedDB，以 3D 金属相框展示
-- 手势控制：MediaPipe Hands，食指指向相框展开照片、握拳收回、张开手掌或捏合绽放星光
-- 音乐律动：音频频谱驱动灯光与粒子
-- 圣诞倒计时、名字与祝福语定制
-- 祝福分享：把照片、祝福和自定义音乐打包成链接，朋友点开即可看到你的圣诞树
-
-## 技术栈
-
-React 19 · Three.js r181 · Vite 6 · @mediapipe/hands · @netlify/blobs · lucide-react
-
-## 本地运行
-
-需要 Node.js 22.12+，以及 pnpm 或 npm。
+使用 Node.js 22.12 或更高版本。
 
 ```sh
-pnpm install
-pnpm dev
-```
-
-打开终端显示的地址即可。追加 `?lite` 参数可以减少粒子、雪花和装饰，并关闭辉光后期。
-
-生产构建：
-
-```sh
-pnpm build
-pnpm preview
-```
-
-分享链接依赖 Serverless 存储（Cloudflare KV 或 Netlify Blobs），`pnpm dev` / 静态预览中点击「生成分享链接」会提示服务未启用，这是正常现象。
-
-## 部署
-
-### Cloudflare Pages（当前线上）
-
-- 线上地址：https://aurora-noel.pages.dev
-- 分享存储：Cloudflare KV（绑定名 `GIFTS_KV`），免费额度 1GB，链接保留 30 天
-- 自动清理：`cleanup/` 下的 Cron Worker 每天检查并删除超过 30 天的分享
-- 后端：`functions/api/gift.js`
-- 配置：`wrangler.toml`
-
-```sh
+npm install
+npm run dev
 npm run build
-npx wrangler pages deploy dist --project-name aurora-noel --branch main
-npx wrangler deploy --config cleanup/wrangler.toml
+node scripts/standalone.mjs
 ```
 
-最后一条是部署 30 天定时清理 Worker（每天 03:00 UTC 运行），不需要每次改网站都执行。
+网页构建产物在 `dist/`，可部署到静态网站。单文件版在 `dist-single/广东圣诞树.html`，双击即可打开，使用内置八音盒音乐，支持本地保存祝福。手势识别需要浏览器允许摄像头访问，建议使用 HTTPS 或 localhost。手机默认轻量模式，可用 `?full` 强制完整渲染，或用 `?lite` 强制轻量模式。
 
-KV 是最终一致的，新生成的分享链接可能需要最多约 60 秒才能在全球生效；前端已内置重试。
-
-### Netlify
-
-分享功能需要 Netlify Functions + Netlify Blobs，必须通过 Git 集成或 Netlify CLI 构建部署；直接拖拽纯静态压缩包不会启用 Function。
-
-1. Netlify → Add new site → Import an existing project，选择本仓库
-2. Build command 填 `npm run build`，Publish directory 填 `dist`
-3. 仓库内的 `netlify.toml` 已配置 Functions 目录与 Node 22
-
-## 使用说明
-
-- 拖动旋转，滚轮或双指缩放，按住画面绽放星光。
-- 「圣诞布置」可切换模式、调整粒子与装饰，或上传本地音乐。
-- 「回忆相册」支持 JPG / PNG / WEBP，照片保存在当前浏览器，不会上传。
-- 食指或鼠标指向相框、触屏轻点相框即可展开，移开后保持显示。握拳、点击大图或按 Esc 收回。
-- 「手势控制」需要摄像头权限；视频帧只在浏览器本地处理。
-- 「定制祝福」可修改名字与祝福语，并在当前浏览器记住。
-- 「生成分享链接」会把祝福和相册照片压缩为 WebP 上传到分享存储（Cloudflare KV 或 Netlify Blobs），返回形如 `?gift=xxxxxxxx` 的链接；链接 30 天内有效，朋友打开后看到的是你的树、相册和祝福，不会写入对方浏览器。
-- 如果在「圣诞布置」里上传过本地音乐，分享时会一并同步（文件需小于 5MB）；没有自定义音乐时，朋友会听到默认曲目。
+运行 `node scripts/test-gallery.mjs` 和 `node scripts/test-wish.mjs` 可检查相册交互与祝福链接。
 
 ## 素材与许可
 
@@ -85,14 +29,4 @@ KV 是最终一致的，新生成的分享链接可能需要最多约 60 秒才�
 - 手势识别使用 [MediaPipe Hands](https://developers.google.com/mediapipe)（Apache-2.0）
 - 默认音乐为外链 Ikson《Christmas》；外链不可用时播放项目内生成的《Silent Night》八音盒编曲
 
-## xingyuan 增强版
-
-基于 https://github.com/wdaaaa/aurora-noel 的 MIT 开源版本修改，保留原作者许可。
-
-新增四套配色、爱心与银河粒子形态、流星雨、星愿烟花、飘雪强度与自动旋转开关。手机默认轻量渲染；可用 ?full 强制完整效果，?lite 强制轻量。
-
-点击「制作祝福链接」可分享名字、祝福、配色和场景设置。新链接通过 URL hash 保存，不依赖服务器，不设到期时间（网站需持续在线）。链接里的内容可被持有链接的人读取。此方式不包含本地照片与音乐；它们仅存于当前设备。原版 ?gift 云相册接口仍保留供自行配置 Cloudflare / Netlify 的用户使用，当前静态部署没有启用云相册接口。
-
-运行：npm install，然后 npm run dev。构建：npm run build。链接校验：node scripts/test-wish.mjs。
-
-在线体验：https://aurora-noel-winter-wishes.proud-tetra-1210.chatgpt.site/
+基于 [Aurora Noel](https://github.com/wdaaaa/aurora-noel) 与 [sdkl](https://github.com/renjige0104/sdkl) 改编，保留原作者许可。

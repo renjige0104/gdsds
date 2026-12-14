@@ -1,14 +1,13 @@
 import * as T from 'three'
 import { random } from './random'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { makeStools, makeGarlands, makeBow, tiers, garlandPoint } from './stools'
 
 const TAU = Math.PI * 2
 const startY = -5.5
-const height = 13.1
+const height = 12.28
 const radius = 5.15
 const color = value => new T.Color(value)
 const dummy = new T.Object3D()
-const up = new T.Vector3(0, 1, 0)
 
 function widthAt(t) { return radius * Math.pow(Math.max(0, 1-t), .82) * (.85+.15*Math.min(1,t*10)) }
 
@@ -37,82 +36,6 @@ function dissolveDuringBurst(material, dissolve) {
       `)
   }
 }
-function needleGeometry(lite) {
-  const rng = random(5479)
-  const vertices=[], colors=[], wood=[]
-  const shades=['#10382d','#204e38','#235641','#142f28','#2b614b','#19503b','#3e715c'].map(color)
-  const frosts=['#5d8473','#809d8c','#bacfbf'].map(color)
-  const tip = new T.Vector3(), branch = new T.Vector3()
-  const stock = new T.CylinderGeometry(.61,1,1,5,1).toNonIndexed()
-  const branches = lite ? 17 : 23
-  for(let tier=0; tier<branches; tier++) {
-    const level=.055+tier/(branches-1)*.917
-    const spokes=Math.round(17-level*9)
-    for(let j=0; j<spokes; j++) {
-      const theta=(j/spokes)*TAU+tier*.83+(rng()-.5)*.30
-      const length=widthAt(level)*(.76+.30*rng())
-      const y=startY+height*level+(rng()-.5)*.34
-      const x=Math.cos(theta), z=Math.sin(theta)
-      const lift=(rng()-.41)*.41+.17
-      const curl=.54+length*.065
-      const curve = new T.CubicBezierCurve3(
-        new T.Vector3(x*.12,y,z*.12),
-        new T.Vector3(x*length*.40,y-.36,z*length*.40),
-        new T.Vector3(x*length*.76,y+lift-curl,z*length*.76),
-        new T.Vector3(x*length,y+lift,z*length)
-      )
-      for(let k=0; k<4; k++) {
-        const a=curve.getPoint(k/4), b=curve.getPoint((k+1)/4)
-        branch.subVectors(b,a)
-        dummy.position.copy(a).lerp(b,.5)
-        dummy.quaternion.setFromUnitVectors(up,tip.copy(branch).normalize())
-        const thickness=(.027+length*.011)*(1-k*.17)
-        dummy.scale.set(thickness,branch.length(),thickness)
-        dummy.updateMatrix()
-        wood.push(stock.clone().applyMatrix4(dummy.matrix))
-      }
-      const sprigs=lite?18:35
-      for(let k=0;k<sprigs;k++) {
-        const u=.08+k/sprigs*.91
-        const node=curve.getPoint(u)
-        const angle=theta+(k%2?1:-1)*(.29+rng()*1.32)
-        const alongX=Math.cos(angle), alongZ=Math.sin(angle)
-        const sprigLength=(.10+length*.175)*Math.pow(1-u,.45)*(.64+.61*rng())
-        const sprigRise=.14+rng()*.55
-        const needles=lite?8:15
-        const spruce=shades[Math.floor(rng()*shades.length)]
-        const under=rng()<.22
-        for(let n=0;n<needles;n++) {
-          const v=(n+.4)/needles, spin=n*2.399963+(rng()-.5)*.78
-          const xx=node.x+alongX*sprigLength*v
-          const zz=node.z+alongZ*sprigLength*v
-          const yy=node.y+sprigLength*v*sprigRise
-          const slender=(.095+rng()*.17+length*.016)*(1-v*.55)
-          const ox=Math.cos(spin)*Math.sin(angle), oz=-Math.cos(spin)*Math.cos(angle)
-          const oy=Math.sin(spin)*.78+(under?-.17:.22)
-          const blade=.012+rng()*.019
-          const blX=Math.sin(angle)*blade, blZ=-Math.cos(angle)*blade
-          vertices.push(xx-blX,yy-.007,zz-blZ,xx+blX,yy+.009,zz+blZ,
-            xx+(ox+alongX*.40)*slender,yy+oy*slender,zz+(oz+alongZ*.40)*slender)
-          const frost=oy>.31 && rng()<.15 && u>.49
-          const shade=frost?frosts[Math.floor(rng()*frosts.length)]:spruce
-          const value=.52+rng()*.48
-          colors.push(spruce.r*.48,spruce.g*.48,spruce.b*.48,
-            spruce.r*value,spruce.g*value,spruce.b*value,shade.r*1.15,shade.g*1.15,shade.b*1.15)
-        }
-      }
-    }
-  }
-  stock.dispose()
-  const needles=new T.BufferGeometry()
-  needles.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
-  needles.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-  needles.computeVertexNormals()
-  const branchesGeo=mergeGeometries(wood)
-  wood.forEach(g=>g.dispose())
-  return { needles, branches: branchesGeo }
-}
-
 const pointVertex=`
   uniform float time;
   uniform float spread;
@@ -209,75 +132,6 @@ function particleRows(count, config) {
   })
 }
 
-function curveLine(curve, radius, material, segments=96, sides=5) {
-  return new T.Mesh(new T.TubeGeometry(curve,segments,radius,sides,false),material)
-}
-
-function garland(lite) {
-  const group=new T.Group()
-  const rng=random(36093)
-  function location(t, braid=0) {
-    const k=.088+.876*t
-    const a=t*TAU*7.15
-    const twist=t*TAU*35
-    const r=widthAt(k)*1.025+.095+Math.cos(a*2+.8)*.07+Math.cos(twist)*braid
-    const y=startY+height*k+Math.sin(a*2+.9)*.115+Math.sin(twist)*braid
-    return new T.Vector3(Math.cos(a)*r,y,Math.sin(a)*r)
-  }
-  const makeCurve=braid=>new T.CatmullRomCurve3(Array.from({length:420},(_,i)=>location(i/419,braid)))
-  const curve=makeCurve(.034)
-  const secondary=makeCurve(-.034)
-  const gold=new T.MeshStandardMaterial({color:'#f3ad56',metalness:.64,roughness:.31,emissive:'#ffad48',emissiveIntensity:.79})
-  const champagne=new T.MeshStandardMaterial({color:'#dbad72',metalness:.67,roughness:.34,emissive:'#ffd89e',emissiveIntensity:.40})
-  const segments=lite?490:720
-  group.add(curveLine(curve,.019,gold,segments,5),curveLine(secondary,.012,champagne,segments,5))
-  const bulbs=[]
-  const colors=['#ffc774','#ffdf9e','#fff0c6','#ff9295','#83ead7'].map(color)
-  const count=lite?218:326
-  for(let i=0;i<count;i++) {
-    const progress=i/(count-1)
-    const pos=(i%3===0?secondary:curve).getPointAt(progress)
-    const accent=i%11===4 || i%11===8
-    const glint=i%23===0
-    const tint=colors[glint?2:accent?(i%2?3:4):i%3===0?1:0]
-    bulbs.push({position:pos.toArray(),drift:[0,0,0],color:tint.clone().multiplyScalar(glint?1.78:1.39).toArray(),
-      seed:rng(),size:glint?21:accent?11.6:8.1+rng()*3.8,kind:glint?.85:accent?.10:0})
-  }
-  const points=makePoints(bulbs,true)
-  group.add(points)
-  return { group, points }
-}
-
-function star() {
-  const group=new T.Group()
-  group.position.y=startY+height+.57
-  const geom=new T.BufferGeometry()
-  const vertices=[], colors=[]
-  const rim=color('#ffb453').multiplyScalar(1.52), highlight=color('#fff0bf').multiplyScalar(2.8)
-  const center=[0,0,.29], back=[0,0,-.29]
-  const tips=Array.from({length:10},(_,i)=>{
-    const a=Math.PI/2+i*TAU/10, r=i%2?.425:.985
-    return [Math.cos(a)*r,Math.sin(a)*r,0]
-  })
-  for(let i=0;i<10;i++) {
-    const a=tips[i], b=tips[(i+1)%10]
-    vertices.push(...center,...a,...b,...back,...b,...a)
-    const face=i%2?rim:highlight
-    colors.push(...face.toArray(),...highlight.toArray(),...rim.toArray(),
-      ...face.toArray(),...rim.toArray(),...highlight.toArray())
-  }
-  geom.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
-  geom.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-  geom.computeVertexNormals()
-  const material=new T.MeshStandardMaterial({color:'#ffd48c',vertexColors:true,emissive:'#ff9d47',emissiveIntensity:.87,
-    metalness:.45,roughness:.24,side:T.DoubleSide})
-  const mesh=new T.Mesh(geom,material)
-  const glow=makePoints([{position:[0,0,.05],drift:[0,0,0],color:color('#ffc77d').multiplyScalar(.86).toArray(),seed:.4,size:104,kind:.74}])
-  const lamp=new T.PointLight('#ffc179',13,12,2)
-  group.add(mesh,glow,lamp)
-  return { group,mesh,glow,lamp }
-}
-
 function seedInstances(geometry, material, capacity) {
   const mesh=new T.InstancedMesh(geometry,material,capacity)
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -344,7 +198,7 @@ function decorations(lite) {
   const rng=random(69917)
   const burstRng=random(86147)
   const boxes=new T.Group(), baubles=new T.Group()
-  const ballMaterial=new T.MeshPhysicalMaterial({metalness:.74,roughness:.22,clearcoat:.8,clearcoatRoughness:.13,envMapIntensity:1.25})
+  const ballMaterial=new T.MeshPhysicalMaterial({metalness:.46,roughness:.23,clearcoat:.8,clearcoatRoughness:.13,envMapIntensity:1.25})
   const metal=new T.MeshStandardMaterial({color:'#f7bb64',metalness:.79,roughness:.29,envMapIntensity:1.22})
   const wrap=new T.MeshStandardMaterial({roughness:.48,metalness:.37,envMapIntensity:.95})
   const ribbon=new T.MeshStandardMaterial({roughness:.34,metalness:.52,envMapIntensity:1.15})
@@ -357,9 +211,13 @@ function decorations(lite) {
   const knots=seedInstances(new T.TorusGeometry(.26,.085,6,10),ribbon,1200)
   const ballRows=[], boxRows=[], ballMotion=[], boxMotion=[]
   for(let i=0;i<600;i++) {
-    const k=.112+Math.pow(rng(),1.14)*.79, a=rng()*TAU
-    const r=widthAt(k)*(.86+rng()*.16), s=(i<30?.17:.08)+Math.pow(rng(),1.7)*(i<30?.20:.16)
-    const [x,y,z]=[Math.cos(a)*r,startY+height*k,Math.sin(a)*r]
+    // Distribute the first seven sets evenly, then fill the gaps for denser settings.
+    const slot=i%22
+    const row=slot<6?0:slot<11?1:slot<15?2:slot<18?3:slot<21?4:5
+    const [offset,perSet]=[[0,6],[6,5],[11,4],[15,3],[18,3],[21,1]][row]
+    const a=TAU*(slot-offset+(Math.floor(i/22)%7)/7+Math.floor(i/154)*.038)/perSet+row*.49
+    const {x,y:baseY,z}=garlandPoint(tiers[row],a,.331)
+    const y=baseY-.055+.177*Math.sin(i*2.31), s=.122+rng()*.085
     place(balls,i,x,y,z,s,s*(.92+rng()*.15),s)
     place(caps,i,x,y+s*.97,z,s,s,s)
     place(bands,i,x,y,z,s,s,s,Math.PI*.5,0,rng()*.25)
@@ -367,7 +225,7 @@ function decorations(lite) {
     ballMotion.push(ornamentMotion(new T.Vector3(x,y,z),burstRng,.53))
     const crowd=i%9
     const angle=crowd*TAU/9+(rng()-.5)*(.45+(i%4)*.045)
-    const dist=3.4+Math.pow(rng(),.73)*(2.75+(crowd%3)*.49)
+    const dist=6.59+rng()*.94
     const bx=Math.cos(angle)*dist, bz=Math.sin(angle)*dist
     const size=i<26?.45+rng()*.72:.12+rng()*.36
     const tall=size*(.47+rng()*.62), by=startY-.41+tall*.5+(i%27===0 && i>12?.29:0)
@@ -388,11 +246,11 @@ function decorations(lite) {
   const animateBalls=animateOrnaments([[balls],[caps],[bands]],ballMotion)
   const animateBoxes=animateOrnaments([[packageWrap],[ribbonA],[ribbonB],[knots,2]],boxMotion)
   function update(config) {
-    const gold=color(config.bellColor), cranberry=color('#a22642'), ivory=color('#edf0d7'), glass=color('#387e84')
+    const gold=color(config.bellColor), cranberry=color('#fc2026'), ivory=color('#edf0d7'), glass=color('#129fdf'), pink=color('#fa7cca')
     const red=color(config.box1), green=color(config.box2), honey=color('#f6c979'), pearl=color('#e5eee0')
     for(let i=0;i<config.bells;i++){
       const k=ballRows[i]
-      balls.setColorAt(i,k<.42?gold:k<.68?cranberry:k<.84?ivory:glass)
+      balls.setColorAt(i,k<.28?gold:k<.61?cranberry:k<.75?ivory:k<.91?glass:pink)
     }
     for(let i=0;i<config.boxes;i++){
       const k=boxRows[i], tint=k>.86?pearl:k>.49?green:red
@@ -416,20 +274,24 @@ function decorations(lite) {
 
 export function makeTree(lite, config) {
   const tree=new T.Group(), body=new T.Group()
-  const branch=needleGeometry(lite)
-  const needleMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.88,side:T.DoubleSide,envMapIntensity:.72})
-  const wood=new T.MeshStandardMaterial({color:'#433327',roughness:.93})
-  const branchWood=wood.clone()
+  const {shell,tags,homes}=makeStools(lite)
+  const burstRng=random(1225)
+  const seats=homes.map(home=>ornamentMotion(home,burstRng,2.6))
+  const moveStools=animateOrnaments([[shell],[tags]],seats)
+  const {group:foliage,lights}=makeGarlands(lite)
+  const topper=makeBow()
+  const reverse=topper.clone()
+  reverse.rotation.y=Math.PI
+  foliage.add(topper,reverse)
   const dissolve={value:0}
-  dissolveDuringBurst(needleMaterial,dissolve)
-  dissolveDuringBurst(branchWood,dissolve)
-  const foliage=new T.Group()
-  foliage.add(new T.Mesh(branch.branches,branchWood),new T.Mesh(branch.needles,needleMaterial))
-  const trunk=new T.Mesh(new T.CylinderGeometry(.13,.28,2.55,9),wood)
-  trunk.position.y=startY+.68
-  body.add(trunk,foliage)
-  const bulbs=garland(lite), topper=star(), jewelry=decorations(lite)
-  body.add(bulbs.group,topper.group,jewelry.baubles,jewelry.boxes)
+  foliage.traverse(obj=>{if(obj.material)dissolveDuringBurst(obj.material,dissolve)})
+  const bulbs=makePoints(lights.map((p,i)=>({
+    position:p.toArray(),drift:[0,0,0],color:[1.25,.58,.17],seed:burstRng(),
+    size:i%7===0?14:7,kind:i%7===0?.86:.1
+  })),true)
+  foliage.add(bulbs)
+  const jewelry=decorations(lite)
+  body.add(shell,tags,foliage,jewelry.baubles,jewelry.boxes)
   tree.add(body)
   let particles, previous
   function update(settings) {
@@ -445,21 +307,20 @@ export function makeTree(lite, config) {
   return {
     root:tree, update,
     frame({time,dt,spread,burstWidth,floating,audio,pixels,reduce,shape=0,rotate=true}) {
-      if(!reduce && rotate && floating<.05) tree.rotation.y+=dt*.12
+      if(!reduce && rotate && floating<.05) tree.rotation.y+=dt*.077
       body.visible=floating<.98
       const size=Math.max(.001,1-floating)
       body.scale.setScalar(size)
       body.position.y=(1-size)*-.45
       dissolve.value=T.MathUtils.smoothstep(spread,.04,.61)
       foliage.visible=dissolve.value<1
-      const crownWidth=1+.21*dissolve.value
-      foliage.scale.set(crownWidth,1,crownWidth)
-      if(body.visible)jewelry.frame(spread,burstWidth)
-      topper.mesh.rotation.y=reduce?.07:Math.sin(time*.54)*.7
-      topper.mesh.rotation.z=reduce?.04:Math.sin(time*.61)*.085
-      topper.group.scale.setScalar(1+audio*.19)
-      topper.lamp.intensity=3+audio*12
-      for(const points of [particles,bulbs.points,topper.glow]) {
+      if(body.visible) {
+        moveStools(homes.length,spread,burstWidth)
+        jewelry.frame(spread,burstWidth)
+      }
+      topper.scale.setScalar(1+audio*.045)
+      reverse.scale.copy(topper.scale)
+      for(const points of [particles,bulbs]) {
         const u=points.material.uniforms
         u.time.value=time;u.pixels.value=pixels;u.audio.value=audio
       }

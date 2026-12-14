@@ -116,23 +116,23 @@ export function createWorld(element, options) {
   const renderer=new T.WebGLRenderer({alpha:false,antialias:lite,powerPreference:'high-performance', preserveDrawingBuffer:false})
   renderer.autoClear=false
   renderer.toneMapping=T.ACESFilmicToneMapping
-  renderer.toneMappingExposure=1.12
+  renderer.toneMappingExposure=1.01
   renderer.domElement.setAttribute('role','img')
-  renderer.domElement.setAttribute('aria-label','极光与星雪中的三维圣诞树，拖动旋转，滚动缩放')
+  renderer.domElement.setAttribute('aria-label','六层红塑料凳搭成的广东圣诞树，拖动旋转，滚动缩放')
   element.append(renderer.domElement)
   const scene=new T.Scene()
   scene.fog=new T.Fog('#142b3b',37,72)
   const camera=new T.PerspectiveCamera(40,1,.3,150)
-  let initialPosition=false
+  let previousDistance=0
   const controls=new OrbitControls(camera,renderer.domElement)
   controls.enablePan=false
   controls.enableDamping=!reduce
   controls.dampingFactor=.085
   controls.minDistance=8
-  controls.maxDistance=45
+  controls.maxDistance=62
   controls.minPolarAngle=.55
   controls.maxPolarAngle=Math.PI*.55
-  controls.target.set(0,.74,0)
+  controls.target.set(0,.25,0)
   const sky=makeSky(lite)
   const tree=makeTree(lite,config)
   const gallery=makeGallery(reduce,renderer)
@@ -146,7 +146,7 @@ export function createWorld(element, options) {
   scene.add(new T.HemisphereLight('#b0e2f4','#323b36',1.23))
   const cool=new T.DirectionalLight('#a0dfff',1.92)
   cool.position.set(-8,6,-6)
-  const warm=new T.DirectionalLight('#ffe1a6',1.90)
+  const warm=new T.DirectionalLight('#ffe1a6',1.56)
   warm.position.set(6,5,9)
   const rim=new T.DirectionalLight('#69cba3',.77)
   rim.position.set(-6,3,7)
@@ -160,7 +160,7 @@ export function createWorld(element, options) {
   generator.dispose()
   const worldPass=new WorldPass(sky,scene,camera)
   const composer=lite?null:new EffectComposer(renderer)
-  const bloom=lite?null:new UnrealBloomPass(new T.Vector2(1,1),.31,.49,.59)
+  const bloom=lite?null:new UnrealBloomPass(new T.Vector2(1,1),.215,.45,.67)
   const output=lite?null:new OutputPass()
   if(composer) {
     composer.addPass(worldPass)
@@ -169,9 +169,11 @@ export function createWorld(element, options) {
   }
   let mode='tree', frameId=0, prev=null, time=0, spread=0, floating=0, level=0, pixels=1, burstWidth=1, status='', disposed=false
   const mouse={x:0,y:0,active:false,pinch:false}
-  let activePointer=null
+  let activePointer=null,holdTimer,px,py
+  const cancelHold=()=>{clearTimeout(holdTimer);mouse.pinch=false}
   const surface=renderer.domElement
   function coordinates(event) {
+    if(activePointer===event.pointerId && Math.hypot(event.clientX-px,event.clientY-py)>7)cancelHold()
     const rect=surface.getBoundingClientRect()
     if(!rect.width || !rect.height)return
     mouse.x=(event.clientX-rect.left)/rect.width*2-1
@@ -179,24 +181,26 @@ export function createWorld(element, options) {
     mouse.active=activePointer===null && event.pointerType!=='touch' && event.clientX>=rect.left && event.clientX<=rect.right && event.clientY>=rect.top && event.clientY<=rect.bottom
   }
   const down=event=>{
-    if(event.button!==0 || activePointer!==null)return
+    if(activePointer!==null){cancelHold();return}
+    if(event.button!==0)return
+    px=event.clientX;py=event.clientY
     activePointer=event.pointerId
     coordinates(event)
     if(gallery.tap(camera,mouse.x,mouse.y,event.pointerType==='touch')) {
       mouse.active=false
       return
     }
-    mouse.pinch=true
+    holdTimer=setTimeout(()=>{mouse.pinch=true},220)
   }
   const up=event=>{
     if(event.pointerId!==activePointer)return
     activePointer=null
-    mouse.pinch=false
+    cancelHold()
     if(event.pointerType==='touch' || event.type==='pointercancel')mouse.active=false
   }
   const keydown=event=>{ if(event.key==='Escape')gallery.dismiss() }
   const leave=()=>{ mouse.active=false }
-  const blur=()=>{ activePointer=null; mouse.active=false; mouse.pinch=false }
+  const blur=()=>{ activePointer=null; mouse.active=false; cancelHold() }
   surface.addEventListener('pointermove',coordinates)
   surface.addEventListener('pointerleave',leave)
   surface.addEventListener('pointerdown',down)
@@ -209,19 +213,22 @@ export function createWorld(element, options) {
     if(!w||!h)return
     const mobile=w<760, ratio=w/h
     burstWidth=T.MathUtils.clamp(ratio*.81,.43,1)
-    pixels=Math.min(lite?1:1.45,window.devicePixelRatio||1)
+    pixels=Math.min(lite?1.6:1.5,Math.max(lite?1:1.2,window.devicePixelRatio||1))
     renderer.setPixelRatio(pixels)
     renderer.setSize(w,h,false)
     if(composer){composer.setPixelRatio(pixels);composer.setSize(w,h)}
     sky.resize(w,h)
     camera.aspect=ratio
-    scene.fog.near=mobile?45:37
-    if(!initialPosition) {
-      camera.position.set(0,3.45,mobile?Math.min(44,Math.max(40,19.7/ratio)):29.5)
+    scene.fog.near=mobile?Math.max(45,20.1/ratio+8):37
+    const distance=mobile?Math.max(32.8,20.1/ratio):Math.max(26.2,25/ratio)
+    if(!previousDistance) {
+      camera.position.set(0,2.35,distance)
       camera.lookAt(controls.target)
-      initialPosition=true
+    } else {
+      camera.position.sub(controls.target).multiplyScalar(distance/previousDistance).add(controls.target)
     }
-    camera.setViewOffset(w,h,mobile?0:-w*.083,mobile?h*.095:-h*.005,w,h)
+    previousDistance=distance
+    camera.setViewOffset(w,h,mobile?0:-w*(ratio<1.26?.046:.083),mobile?-h*.033:h*.016,w,h)
     camera.updateProjectionMatrix()
     controls.update()
   }
@@ -269,6 +276,7 @@ export function createWorld(element, options) {
     photos: gallery.update,
     setMode(next){ mode=next },
     dispose(){
+      cancelHold()
       disposed=true
       cancelAnimationFrame(frameId)
       observer.disconnect()
@@ -285,6 +293,7 @@ export function createWorld(element, options) {
       sky.dispose()
       environment.dispose()
       scene.traverse(object=>{
+        if(object.isInstancedMesh)object.dispose()
         object.geometry?.dispose()
         object.material?.map?.dispose()
         object.material?.dispose()

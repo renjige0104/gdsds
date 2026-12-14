@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowRight, ChevronRight, Snowflake, VolumeX } from 'lucide-react'
 import { random } from './random'
 
-export function Intro({ name, message='愿今夜的星光，落在你身旁。', blocked, onUnlock, onReveal, onFinish }) {
+export function Intro({ name, message='圣诞快乐，得闲嚟坐低饮杯茶。', blocked, onUnlock, onReveal, onFinish }) {
   const canvasRef=useRef(null)
   const [ready,setReady]=useState(false)
   const [closing,setClosing]=useState(false)
@@ -82,7 +82,7 @@ export function Intro({ name, message='愿今夜的星光，落在你身旁。',
   return <section className={'intro '+(closing?'intro-closing':'')} aria-label="圣诞开场动画"
     onClick={()=>{if(ready)finish()}}>
     <canvas ref={canvasRef} aria-hidden="true"/>
-    <div className="intro-brand"><Snowflake size={18}/> xingyuan</div>
+    <div className="intro-brand"><Snowflake size={18}/> 广东省圣诞树</div>
     <button className="intro-skip" onClick={event=>{event.stopPropagation();finish(true)}}>跳过 <ChevronRight size={15}/></button>
     <div className="intro-copy">
       <Snowflake className="intro-flake" size={36} strokeWidth={.8} aria-hidden="true"/>
@@ -93,7 +93,7 @@ export function Intro({ name, message='愿今夜的星光，落在你身旁。',
     <div className="intro-enter">
       {ready&&<button onClick={event=>{event.stopPropagation();finish()}}>
         {blocked?<VolumeX size={17}/>:<ArrowDown size={17}/>}
-        {blocked?'点击进入并开启音乐':'点亮你的冬夜'}
+        {blocked?'点击进入并开启音乐':'点亮省凳树'}
       </button>}
     </div>
   </section>

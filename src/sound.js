@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 
-export const defaultTrack='https://nobody-r.github.io/christmas-tree/audio/christmas-by-ikson.mp3'
+export const defaultTrack=window.__OFFLINE_TRACK__||'https://nobody-r.github.io/christmas-tree/audio/christmas-by-ikson.mp3'
 const fallbackTrack=import.meta.env.BASE_URL+'audio/silent-night-music-box.mp3'
 
 export function useSound(level) {
   const element=useRef(null), graph=useRef(null), requested=useRef(true), revision=useRef(0), localUrl=useRef(null)
   const [playing,setPlaying]=useState(false)
   const [blocked,setBlocked]=useState(false)
-  const [title,setTitle]=useState('Christmas by Ikson')
+  const [title,setTitle]=useState(window.__OFFLINE_TRACK__?'Silent Night · Music Box':'Christmas by Ikson')
   const [failed,setFailed]=useState(false)
   const [file,setFile]=useState(null)
 
@@ -80,7 +80,7 @@ export function useSound(level) {
     const stop=()=>setPlaying(false)
     const error=()=>{
       setPlaying(false)
-      if(audio.src===defaultTrack) {
+      if(!window.__OFFLINE_TRACK__ && audio.src===defaultTrack) {
         audio.src=fallbackTrack
         setTitle('Silent Night · Music Box')
         if(requested.current)play()
